@@ -13,41 +13,71 @@ pool:
 variables:
   imageRepository: 'angular-unit-testing'
   dockerRegistryServiceConnection: 'acr-connection'
+  containerRegistry: 'admacr202611xx-byexdpcpfee7axfy.azurecr.io'
 
-steps:
-  - task: NodeTool@0
-    displayName: 'Install Node.js 14'
-    inputs:
-      versionSpec: '14.x'
+stages:
+  - stage: Build
+    displayName: 'Build and push'
+    jobs:
+      - job: Build
+        displayName: 'Build, test, push'
+        steps:
+          - task: NodeTool@0
+            displayName: 'Install Node.js 14'
+            inputs:
+              versionSpec: '14.x'
 
-  - script: npm ci
-    displayName: 'Install dependencies'
+          - script: npm ci
+            displayName: 'Install dependencies'
 
-  - script: npx ng test --watch=false --browsers=ChromeHeadless
-    displayName: 'Run unit tests'
+          - script: npx ng test --watch=false --browsers=ChromeHeadless
+            displayName: 'Run unit tests'
 
-  - script: npx ng build --configuration production
-    displayName: 'Build Angular project'
+          - script: npx ng build --configuration production
+            displayName: 'Build Angular project'
 
-  - task: Docker@2
-    displayName: 'Build Docker image'
-    inputs:
-      command: build
-      containerRegistry: '$(dockerRegistryServiceConnection)'
-      repository: '$(imageRepository)'
-      Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
-      buildContext: '$(Build.SourcesDirectory)'
-      arguments: --build-arg DIST_PATH=dist/angular11-testing-examples
-      tags: |
-        $(Build.BuildId)
-        $(Build.SourceBranchName)
+          - task: Docker@2
+            displayName: 'Build Docker image'
+            inputs:
+              command: build
+              containerRegistry: '$(dockerRegistryServiceConnection)'
+              repository: '$(imageRepository)'
+              Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+              buildContext: '$(Build.SourcesDirectory)'
+              arguments: --build-arg DIST_PATH=dist/angular11-testing-examples
+              tags: |
+                $(Build.BuildId)
+                $(Build.SourceBranchName)
 
-  - task: Docker@2
-    displayName: 'Push image to ACR'
-    inputs:
-      command: push
-      containerRegistry: '$(dockerRegistryServiceConnection)'
-      repository: '$(imageRepository)'
-      tags: |
-        $(Build.BuildId)
-        $(Build.SourceBranchName)
+          - task: Docker@2
+            displayName: 'Push image to ACR'
+            inputs:
+              command: push
+              containerRegistry: '$(dockerRegistryServiceConnection)'
+              repository: '$(imageRepository)'
+              tags: |
+                $(Build.BuildId)
+                $(Build.SourceBranchName)
+
+  - stage: DeployDev
+    displayName: 'Deploy to dev'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+    jobs:
+      - deployment: DeployDev
+        displayName: 'Deploy to aks-angular-dev'
+        environment: 'dev.dev'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: KubernetesManifest@1
+                  displayName: 'Deploy manifests to dev'
+                  inputs:
+                    action: deploy
+                    manifests: |
+                      $(Build.SourcesDirectory)/k8s/deployment.yml
+                      $(Build.SourcesDirectory)/k8s/service.yml
+                    containers: '$(containerRegistry)/$(imageRepository):$(Build.BuildId)'

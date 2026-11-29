@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: angular-unit-testing
+spec:
+  type: LoadBalancer
+  selector:
+    app: angular-unit-testing
+  ports:
+    - port: 80
+      targetPort: 80
