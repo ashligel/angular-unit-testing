@@ -77,6 +77,7 @@ stages:
                   displayName: 'Deploy manifests to dev'
                   inputs:
                     action: deploy
+                    namespace: 'dev'
                     manifests: |
                       $(Build.SourcesDirectory)/k8s/deployment.yml
                       $(Build.SourcesDirectory)/k8s/service.yml
