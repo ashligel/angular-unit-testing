@@ -70,26 +70,26 @@ stages:
                 $(shortSha)
                 $(Build.SourceBranchName)
 
-  # - stage: DeployDev
-  #   displayName: 'Deploy to dev'
-  #   dependsOn: Build
-  #   condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
-  #   jobs:
-  #     - deployment: DeployDev
-  #       displayName: 'Deploy to aks-angular-dev'
-  #       environment: 'dev.dev'
-  #       strategy:
-  #         runOnce:
-  #           deploy:
-  #             steps:
-  #               - checkout: self
+  - stage: DeployDev
+    displayName: 'Deploy to dev'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+    jobs:
+      - deployment: DeployDev
+        displayName: 'Deploy to aks-angular-dev'
+        environment: 'dev.dev'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
 
-  #               - task: KubernetesManifest@1
-  #                 displayName: 'Deploy manifests to dev'
-  #                 inputs:
-  #                   action: deploy
-  #                   namespace: 'dev'
-  #                   manifests: |
-  #                     $(Build.SourcesDirectory)/k8s/deployment.yml
-  #                     $(Build.SourcesDirectory)/k8s/service.yml
-  #                   containers: '$(containerRegistry)/$(imageRepository):$(fullVersion)'
+                - task: KubernetesManifest@1
+                  displayName: 'Deploy manifests to dev'
+                  inputs:
+                    action: deploy
+                    namespace: 'dev'
+                    manifests: |
+                      $(Build.SourcesDirectory)/k8s/deployment.yml
+                      $(Build.SourcesDirectory)/k8s/service.yml
+                    containers: '$(containerRegistry)/$(imageRepository):$(fullVersion)'
