@@ -30,31 +30,31 @@ steps:
   - script: npx ng build --configuration production
     displayName: 'Build Angular project'
 
-  - task: ArchiveFiles@2
-    displayName: 'Package build output'
-    inputs:
-      rootFolderOrFile: '$(System.DefaultWorkingDirectory)/dist'
-      includeRootFolder: false
-      archiveType: 'zip'
-      archiveFile: '$(Build.ArtifactStagingDirectory)/angular-app-$(Build.BuildId).zip'
-      replaceExistingArchive: true
+  # - task: ArchiveFiles@2
+  #   displayName: 'Package build output'
+  #   inputs:
+  #     rootFolderOrFile: '$(System.DefaultWorkingDirectory)/dist'
+  #     includeRootFolder: false
+  #     archiveType: 'zip'
+  #     archiveFile: '$(Build.ArtifactStagingDirectory)/angular-app-$(Build.BuildId).zip'
+  #     replaceExistingArchive: true
 
-  - task: PublishBuildArtifacts@1
-    displayName: 'Publish artifact'
-    inputs:
-      PathtoPublish: '$(Build.ArtifactStagingDirectory)'
-      ArtifactName: 'drop'
-      publishLocation: 'Container'
+  # - task: PublishBuildArtifacts@1
+  #   displayName: 'Publish artifact'
+  #   inputs:
+  #     PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+  #     ArtifactName: 'drop'
+  #     publishLocation: 'Container'
 
-  - task: Docker@2
-    displayName: 'Build and push Docker image'
-    inputs:
-      command: buildAndPush
-      containerRegistry: '$(dockerRegistryConnection)'
-      repository: '$(imageRepository)'
-      Dockerfile: '$(System.DefaultWorkingDirectory)/Dockerfile'
-      buildContext: '$(System.DefaultWorkingDirectory)'
-      tags: |
-        $(Build.BuildId)
-        $(Build.SourceBranchName)
-      arguments: '--build-arg DIST_PATH=dist/angular-unit-testing-examples'
+  # - task: Docker@2
+  #   displayName: 'Build and push Docker image'
+  #   inputs:
+  #     command: buildAndPush
+  #     containerRegistry: '$(dockerRegistryConnection)'
+  #     repository: '$(imageRepository)'
+  #     Dockerfile: '$(System.DefaultWorkingDirectory)/Dockerfile'
+  #     buildContext: '$(System.DefaultWorkingDirectory)'
+  #     tags: |
+  #       $(Build.BuildId)
+  #       $(Build.SourceBranchName)
+  #     arguments: '--build-arg DIST_PATH=dist/angular-unit-testing-examples'
