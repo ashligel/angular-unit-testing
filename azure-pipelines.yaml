@@ -12,6 +12,7 @@ pool:
 
 variables:
   imageRepository: 'angular-unit-testing'
+  dockerRegistryServiceConnection: 'acr-connection'
 
 steps:
   - task: NodeTool@0
@@ -28,20 +29,15 @@ steps:
   - script: npx ng build --configuration production
     displayName: 'Build Angular project'
 
-  - script: |
-      pwd
-      ls -la dist
-      cat .dockerignore
-      grep -n outputPath angular.json
-    displayName: 'Debug dist and dockerignore'
-
   - task: Docker@2
-    displayName: 'Build Docker image'
+    displayName: 'Build and push image to ACR'
     inputs:
-      command: build
+      command: buildAndPush
+      containerRegistry: '$(dockerRegistryServiceConnection)'
       repository: '$(imageRepository)'
       Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
       buildContext: '$(Build.SourcesDirectory)'
+      arguments: --build-arg DIST_PATH=dist/angular11-testing-examples
       tags: |
         $(Build.BuildId)
-      arguments: --build-arg DIST_PATH=dist/angular11-testing-examples
+        $(Build.SourceBranchName)
