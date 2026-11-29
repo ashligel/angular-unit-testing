@@ -14,13 +14,16 @@ variables:
   imageRepository: 'angular-unit-testing'
   dockerRegistryServiceConnection: 'acr-connection'
   containerRegistry: 'admacr202611xx-byexdpcpfee7axfy.azurecr.io'
+  appVersion: '1.0'                                   # bump manually for releases (1.1, 2.0, ...)
+  fullVersion: '$(appVersion).$(Build.BuildId)'       # e.g. 1.0.15
+  shortSha: $[ substring(variables['Build.SourceVersion'], 0, 7) ]
 
 stages:
   - stage: Build
     displayName: 'Build and push'
     jobs:
       - job: Build
-        displayName: 'Build, test, push'
+        displayName: 'Lint, test, build, push'
         steps:
           - task: NodeTool@0
             displayName: 'Install Node.js 14'
@@ -29,6 +32,9 @@ stages:
 
           - script: npm ci
             displayName: 'Install dependencies'
+
+          - script: npx ng lint
+            displayName: 'Lint'
 
           - script: npx ng test --watch=false --browsers=ChromeHeadless
             displayName: 'Run unit tests'
@@ -44,9 +50,13 @@ stages:
               repository: '$(imageRepository)'
               Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
               buildContext: '$(Build.SourcesDirectory)'
-              arguments: --build-arg DIST_PATH=dist/angular11-testing-examples
+              arguments: >-
+                --build-arg DIST_PATH=dist/angular11-testing-examples
+                --build-arg BUILD_VERSION=$(fullVersion)
+                --build-arg COMMIT_SHA=$(Build.SourceVersion)
               tags: |
-                $(Build.BuildId)
+                $(fullVersion)
+                $(shortSha)
                 $(Build.SourceBranchName)
 
           - task: Docker@2
@@ -56,7 +66,8 @@ stages:
               containerRegistry: '$(dockerRegistryServiceConnection)'
               repository: '$(imageRepository)'
               tags: |
-                $(Build.BuildId)
+                $(fullVersion)
+                $(shortSha)
                 $(Build.SourceBranchName)
 
   - stage: DeployDev
@@ -81,4 +92,4 @@ stages:
                     manifests: |
                       $(Build.SourcesDirectory)/k8s/deployment.yml
                       $(Build.SourcesDirectory)/k8s/service.yml
-                    containers: '$(containerRegistry)/$(imageRepository):$(Build.BuildId)'
+                    containers: '$(containerRegistry)/$(imageRepository):$(fullVersion)'
