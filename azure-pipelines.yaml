@@ -29,7 +29,7 @@ steps:
   - script: npx ng build --configuration production
     displayName: 'Build Angular project'
 
-    - task: Docker@2
+  - task: Docker@2
     displayName: 'Build Docker image'
     inputs:
       command: build
