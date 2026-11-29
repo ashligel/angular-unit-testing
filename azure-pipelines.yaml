@@ -28,10 +28,19 @@ steps:
   - script: npx ng build --configuration production
     displayName: 'Build Angular project'
 
+  - script: |
+      pwd
+      ls -la dist
+      cat .dockerignore
+      grep -n outputPath angular.json
+    displayName: 'Debug dist and dockerignore'
+
   - task: Docker@2
     displayName: 'Build Docker image'
     inputs:
       command: build
       repository: '$(imageRepository)'
-      Dockerfile: '$(System.DefaultWorkingDirectory)/Dockerfile'
-      buildContext:
+      Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+      buildContext: '$(Build.SourcesDirectory)'
+      tags: |
+        $(Build.BuildId)
