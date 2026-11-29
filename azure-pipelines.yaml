@@ -11,14 +11,13 @@ pool:
   vmImage: 'ubuntu-24.04'
 
 variables:
-  NODE_OPTIONS: '--openssl-legacy-provider'   # remove if you switched to a Node version that doesn't need it
   imageRepository: 'angular-unit-testing'
 
 steps:
   - task: NodeTool@0
-    displayName: 'Install Node.js 26'
+    displayName: 'Install Node.js 14'
     inputs:
-      versionSpec: '26.x'
+      versionSpec: '14.x'
 
   - script: npm ci
     displayName: 'Install dependencies'
