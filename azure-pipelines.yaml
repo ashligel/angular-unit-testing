@@ -1,3 +1,5 @@
+name: $(Build.SourceBranchName)-$(Date:yyyyMMddHHmm)
+
 trigger:
   branches:
     include:
@@ -14,8 +16,7 @@ variables:
   imageRepository: 'angular-unit-testing'
   dockerRegistryServiceConnection: 'acr-connection'
   containerRegistry: 'admacr202611xx-byexdpcpfee7axfy.azurecr.io'
-  appVersion: '1.0'                                   # bump manually for releases (1.1, 2.0, ...)
-  fullVersion: '$(appVersion).$(Build.BuildId)'       # e.g. 1.0.15
+  fullVersion: '$(Build.BuildNumber)'                 # e.g. develop-202611300717
   shortSha: $[ substring(variables['Build.SourceVersion'], 0, 7) ]
 
 stages:
@@ -32,6 +33,23 @@ stages:
 
           - script: npm ci
             displayName: 'Install dependencies'
+
+          # Semgrep OSS
+          - script: |
+              python3 -m venv $(Agent.TempDirectory)/semgrep-venv
+              $(Agent.TempDirectory)/semgrep-venv/bin/pip install --quiet semgrep
+              $(Agent.TempDirectory)/semgrep-venv/bin/semgrep scan \
+                --config p/typescript \
+                --config p/owasp-top-ten \
+                --metrics=off \
+                --error \
+                src
+            displayName: 'Static analysis (Semgrep)'
+            continueOnError: true
+
+          - script: npm audit --audit-level=high
+            displayName: 'Dependency vulnerability scan (npm audit)'
+            continueOnError: true
 
           - script: npx ng lint
             displayName: 'Lint'
@@ -76,7 +94,7 @@ stages:
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
     jobs:
       - deployment: DeployDev
-        displayName: 'Deploy to aks-angular-dev'
+        displayName: 'Deploy to dev namespace'
         environment: 'dev.dev'
         strategy:
           runOnce:
@@ -89,6 +107,54 @@ stages:
                   inputs:
                     action: deploy
                     namespace: 'dev'
+                    manifests: |
+                      $(Build.SourcesDirectory)/k8s/deployment.yml
+                      $(Build.SourcesDirectory)/k8s/service.yml
+                    containers: '$(containerRegistry)/$(imageRepository):$(fullVersion)'
+
+  - stage: DeployUat
+    displayName: 'Deploy to uat'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/uat'))
+    jobs:
+      - deployment: DeployUat
+        displayName: 'Deploy to uat namespace'
+        environment: 'uat.uat'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: KubernetesManifest@1
+                  displayName: 'Deploy manifests to uat'
+                  inputs:
+                    action: deploy
+                    namespace: 'uat'
+                    manifests: |
+                      $(Build.SourcesDirectory)/k8s/deployment.yml
+                      $(Build.SourcesDirectory)/k8s/service.yml
+                    containers: '$(containerRegistry)/$(imageRepository):$(fullVersion)'
+
+  - stage: DeployStage
+    displayName: 'Deploy to stage'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/release'))
+    jobs:
+      - deployment: DeployStage
+        displayName: 'Deploy to stage namespace'
+        environment: 'stage.stage'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: KubernetesManifest@1
+                  displayName: 'Deploy manifests to stage'
+                  inputs:
+                    action: deploy
+                    namespace: 'stage'
                     manifests: |
                       $(Build.SourcesDirectory)/k8s/deployment.yml
                       $(Build.SourcesDirectory)/k8s/service.yml
