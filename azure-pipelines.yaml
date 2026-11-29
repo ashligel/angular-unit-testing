@@ -13,7 +13,6 @@ pool:
 variables:
   NODE_OPTIONS: '--openssl-legacy-provider'   # remove if you switched to a Node version that doesn't need it
   imageRepository: 'angular-unit-testing'
-  dockerRegistryConnection: 'acr-connection'
 
 steps:
   - task: NodeTool@0
@@ -29,32 +28,3 @@ steps:
 
   - script: npx ng build --configuration production
     displayName: 'Build Angular project'
-
-  # - task: ArchiveFiles@2
-  #   displayName: 'Package build output'
-  #   inputs:
-  #     rootFolderOrFile: '$(System.DefaultWorkingDirectory)/dist'
-  #     includeRootFolder: false
-  #     archiveType: 'zip'
-  #     archiveFile: '$(Build.ArtifactStagingDirectory)/angular-app-$(Build.BuildId).zip'
-  #     replaceExistingArchive: true
-
-  # - task: PublishBuildArtifacts@1
-  #   displayName: 'Publish artifact'
-  #   inputs:
-  #     PathtoPublish: '$(Build.ArtifactStagingDirectory)'
-  #     ArtifactName: 'drop'
-  #     publishLocation: 'Container'
-
-  # - task: Docker@2
-  #   displayName: 'Build and push Docker image'
-  #   inputs:
-  #     command: buildAndPush
-  #     containerRegistry: '$(dockerRegistryConnection)'
-  #     repository: '$(imageRepository)'
-  #     Dockerfile: '$(System.DefaultWorkingDirectory)/Dockerfile'
-  #     buildContext: '$(System.DefaultWorkingDirectory)'
-  #     tags: |
-  #       $(Build.BuildId)
-  #       $(Build.SourceBranchName)
-  #     arguments: '--build-arg DIST_PATH=dist/angular-unit-testing-examples'
