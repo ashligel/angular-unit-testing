@@ -29,15 +29,25 @@ steps:
   - script: npx ng build --configuration production
     displayName: 'Build Angular project'
 
-  - task: Docker@2
-    displayName: 'Build and push image to ACR'
+    - task: Docker@2
+    displayName: 'Build Docker image'
     inputs:
-      command: buildAndPush
+      command: build
       containerRegistry: '$(dockerRegistryServiceConnection)'
       repository: '$(imageRepository)'
       Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
       buildContext: '$(Build.SourcesDirectory)'
       arguments: --build-arg DIST_PATH=dist/angular11-testing-examples
+      tags: |
+        $(Build.BuildId)
+        $(Build.SourceBranchName)
+
+  - task: Docker@2
+    displayName: 'Push image to ACR'
+    inputs:
+      command: push
+      containerRegistry: '$(dockerRegistryServiceConnection)'
+      repository: '$(imageRepository)'
       tags: |
         $(Build.BuildId)
         $(Build.SourceBranchName)
