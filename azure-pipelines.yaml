@@ -44,3 +44,4 @@ steps:
       buildContext: '$(Build.SourcesDirectory)'
       tags: |
         $(Build.BuildId)
+      arguments: --build-arg DIST_PATH=dist/angular11-testing-examples
