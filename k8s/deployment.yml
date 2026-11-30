@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: angular-unit-testing
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: angular-unit-testing
+  template:
+    metadata:
+      labels:
+        app: angular-unit-testing
+    spec:
+      containers:
+        - name: angular-unit-testing
+          image: admacr202611xx-byexdpcpfee7axfy.azurecr.io/angular-unit-testing
+          ports:
+            - containerPort: 80
